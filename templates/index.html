@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chat Talento Humano</title>
+  <link rel="stylesheet" href="../static/css/styles.css">
+</head>
+<body>
+
+  <h1>Chat Talento Humano</h1>
+
+  <div id="chat-box">
+    <!-- Los mensajes aparecerán aquí -->
+  </div>
+
+  <div id="input-container">
+    <input id="mensaje" type="text" placeholder="Escribe tu mensaje..." autocomplete="off" />
+    <button id="send-btn">Enviar</button>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById("chat-box");
+    const mensajeInput = document.getElementById("mensaje");
+    const sendBtn = document.getElementById("send-btn");
+
+    const mensajes = [];
+
+    function agregarMensaje(role, texto) {
+      const messageDiv = document.createElement("div");
+      messageDiv.classList.add("message", role);
+
+      const avatarDiv = document.createElement("div");
+      avatarDiv.classList.add("avatar");
+      const img = document.createElement("img");
+      img.draggable = false;
+      img.src = role === "user" 
+        ? "https://i.imgur.com/HYcn9xO.png"  // avatar usuario
+        : "https://i.imgur.com/DY6gND0.png"; // avatar asistente
+      avatarDiv.appendChild(img);
+
+      const contentDiv = document.createElement("div");
+      contentDiv.classList.add("msg-content");
+      contentDiv.textContent = texto;
+
+      if (role === "user") {
+        messageDiv.appendChild(contentDiv);
+        messageDiv.appendChild(avatarDiv);
+      } else {
+        messageDiv.appendChild(avatarDiv);
+        messageDiv.appendChild(contentDiv);
+      }
+
+      chatBox.appendChild(messageDiv);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function enviarMensaje() {
+      const textoUsuario = mensajeInput.value.trim();
+      if (!textoUsuario) return;
+
+      mensajes.push({ role: "user", content: textoUsuario });
+      agregarMensaje("user", textoUsuario);
+
+      mensajeInput.value = "";
+      mensajeInput.disabled = true;
+      sendBtn.disabled = true;
+
+      try {
+        const respuesta = await fetch("/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mensajes }),
+        });
+        const data = await respuesta.json();
+
+        mensajes.push({ role: "assistant", content: data.reply });
+        agregarMensaje("assistant", data.reply);
+      } catch (error) {
+        agregarMensaje("assistant", "Error al comunicarse con el servidor.");
+      } finally {
+        mensajeInput.disabled = false;
+        sendBtn.disabled = false;
+        mensajeInput.focus();
+      }
+    }
+
+    sendBtn.addEventListener("click", enviarMensaje);
+    mensajeInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        enviarMensaje();
+      }
+    });
+  </script>
+</body>
+</html>
